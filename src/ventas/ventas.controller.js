@@ -1,5 +1,11 @@
 const ventasModel = require('./ventas.model');
 
+// Acepta solo enteros mayores a 0 (rechaza texto, decimales, negativos y 0)
+function esEnteroPositivo(valor) {
+  const numero = Number(valor);
+  return Number.isInteger(numero) && numero > 0;
+}
+
 // GET /api/ventas -> lista todas las ventas
 async function getAll(req, res, next) {
   try {
@@ -28,11 +34,17 @@ async function create(req, res, next) {
   try {
     const { cliente_id, producto_id, cantidad } = req.body;
 
-    if (!cliente_id || !producto_id || !cantidad) {
+    if (cliente_id === undefined || producto_id === undefined || cantidad === undefined) {
       return res.status(400).json({ mensaje: 'cliente_id, producto_id y cantidad son obligatorios' });
     }
-    if (cantidad <= 0) {
-      return res.status(400).json({ mensaje: 'cantidad debe ser mayor a 0' });
+    if (!esEnteroPositivo(cliente_id)) {
+      return res.status(400).json({ mensaje: 'cliente_id debe ser un entero mayor a 0' });
+    }
+    if (!esEnteroPositivo(producto_id)) {
+      return res.status(400).json({ mensaje: 'producto_id debe ser un entero mayor a 0' });
+    }
+    if (!esEnteroPositivo(cantidad)) {
+      return res.status(400).json({ mensaje: 'cantidad debe ser un entero mayor a 0' });
     }
 
     const nuevaVenta = await ventasModel.create({ cliente_id, producto_id, cantidad });
