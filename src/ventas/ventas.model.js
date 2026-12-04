@@ -24,17 +24,42 @@ async function create({ cliente_id, producto_id, cantidad }) {
   try {
     await connection.beginTransaction();
 
+    // Validar el cliente antes de insertar: que exista y no esté dado de baja
+    const [clientes] = await connection.query(
+      `SELECT id, activo FROM clientes WHERE id = ?`,
+      [cliente_id]
+    );
+    if (!clientes[0]) {
+      await connection.rollback();
+      const error = new Error('Cliente no encontrado');
+      error.status = 404;
+      throw error;
+    }
+    if (!clientes[0].activo) {
+      await connection.rollback();
+      const error = new Error('El cliente está dado de baja y no puede comprar');
+      error.status = 400;
+      throw error;
+    }
+
     const [productos] = await connection.query(
-      `SELECT id, nombre, precio_unit, stock FROM productos WHERE id = ? FOR UPDATE`,
+      `SELECT id, nombre, precio_unit, stock, activo FROM productos WHERE id = ? FOR UPDATE`,
       [producto_id]
     );
     const producto = productos[0];
 
     if (!producto) {
       await connection.rollback();
-      
+
       const error = new Error('Producto no encontrado');
       error.status = 404;
+      throw error;
+    }
+
+    if (!producto.activo) {
+      await connection.rollback();
+      const error = new Error('El producto está dado de baja y no se puede vender');
+      error.status = 400;
       throw error;
     }
 

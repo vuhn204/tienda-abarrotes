@@ -22,6 +22,15 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  // Body que no es JSON válido (por ejemplo, una coma o comilla de más en Postman)
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ mensaje: 'El cuerpo de la petición no es un JSON válido' });
+  }
+  // Texto más largo de lo que permite la columna
+  if (err.code === 'ER_DATA_TOO_LONG') {
+    const columna = (String(err.sqlMessage || '').match(/column '(\w+)'/) || [])[1];
+    return res.status(400).json({ mensaje: `El campo ${columna || ''} excede la longitud permitida`.replace('  ', ' ') });
+  }
   if (err.code === 'ER_DUP_ENTRY') {
     return res.status(409).json({ mensaje: 'Ya existe un registro con ese valor unico (por ejemplo, el DNI)' });
   }
